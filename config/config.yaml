@@ -1,0 +1,57 @@
+# Meeting Summarizer Configuration
+
+# ASR (Speech-to-Text) settings
+asr:
+  model_size: "large-v3-turbo"
+  device: "cuda"
+  compute_type: "int8"          # int8 for VRAM savings, float16 for quality
+  language: "ko"
+  beam_size: 5
+  vad_filter: true
+  vad_min_silence_ms: 500
+  word_timestamps: true
+
+# Speaker Diarization settings
+diarization:
+  model: "speechbrain/spkrec-ecapa-voxceleb"
+  device: "cuda"
+  num_speakers: null             # null: default 2, set if known
+  min_segment_duration: 0.3      # merge short segments (seconds)
+  window_duration: 1.5           # sliding window size (seconds)
+  step_duration: 0.75            # sliding window step (seconds)
+
+# LLM Summarization settings
+llm:
+  model: "Qwen/Qwen2.5-3B-Instruct"
+  temperature: 0.3
+  max_context: 16384
+  chunk_duration_minutes: 10     # for long meetings chunking
+
+# Audio Preprocessing settings
+preprocessing:
+  sample_rate: 16000
+  channels: 1                    # mono
+  format: "wav"
+  supported_formats:
+    - mp3
+    - wav
+    - flac
+    - ogg
+    - mp4
+    - webm
+    - m4a
+    - avi
+
+# Export settings
+export:
+  formats:
+    - txt
+    - docx
+    - srt
+    - json
+  output_dir: "output"
+
+# UI settings
+ui:
+  title: "Meeting Summarizer"
+  max_upload_size_mb: 500

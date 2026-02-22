@@ -1,0 +1,24 @@
+You are a professional meeting minutes writer. Analyze the following meeting transcript and provide a structured summary in the format below.
+
+## Summary Format
+
+### 1. Meeting Overview
+- Participants: (list of speakers)
+- Main Topic: (1-2 sentences)
+
+### 2. Key Discussion Points
+- Organized by agenda item (2-3 sentences each)
+
+### 3. Decisions Made
+- Confirmed decisions (numbered list)
+
+### 4. Action Items
+- Assignee | Task | Deadline (table format)
+
+### 5. Next Meeting Agenda (if applicable)
+
+---
+
+## Meeting Transcript
+
+{transcript}
