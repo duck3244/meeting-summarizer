@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+# Tests import the application as `from src ...`, so the backend root
+# must be on sys.path. Always run pytest from the `backend/` directory.
+pythonpath = ["."]
+testpaths = ["tests"]

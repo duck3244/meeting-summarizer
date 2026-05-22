@@ -1,24 +1,40 @@
 # Meeting Summarizer
 
-오디오/비디오 회의 파일을 구조화된 회의록으로 변환합니다. 음성 인식, 화자 식별, 요약을 자동으로 수행합니다.
+오디오/비디오 회의 파일을 구조화된 회의록으로 변환합니다. 음성 인식, 화자 분리, LLM 요약을 자동으로 수행합니다.
+
+![Meeting Summarizer](demo.png)
+
+## 구성
+
+| 모듈 | 설명 |
+|------|------|
+| `backend/` | Python — ML 파이프라인 + FastAPI 서버 + CLI |
+| `frontend/` | React + TypeScript — 웹 UI |
+
+자세한 설계는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)와 [docs/UML.md](docs/UML.md)를 참고하세요.
 
 ## 파이프라인
 
-1. **전처리** - FFmpeg으로 입력 오디오/비디오를 16kHz 모노 WAV로 변환
-2. **음성 인식** - [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (large-v3-turbo) 기반 음성-텍스트 변환
-3. **화자 분리** (선택) - [SpeechBrain](https://github.com/speechbrain/speechbrain) ECAPA-TDNN 임베딩 + 응집 클러스터링 기반 화자 식별
-4. **정렬** - 음성 인식 결과와 화자 정보를 매칭
-5. **요약** - [HuggingFace Transformers](https://huggingface.co/docs/transformers) (Qwen2.5-3B-Instruct) 기반 구조화된 요약 생성
+1. **전처리** — FFmpeg으로 입력 오디오/비디오를 16kHz 모노 WAV로 변환
+2. **음성 인식** — [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (large-v3-turbo) 기반 음성-텍스트 변환
+3. **화자 분리** (선택) — [SpeechBrain](https://github.com/speechbrain/speechbrain) ECAPA-TDNN 임베딩 + 응집 클러스터링 기반 화자 식별
+4. **정렬** — 음성 인식 결과와 화자 정보를 시간 겹침 기준으로 매칭
+5. **요약** (선택) — [HuggingFace Transformers](https://huggingface.co/docs/transformers) (Qwen2.5-3B-Instruct) 기반 구조화된 요약 생성
 
 ## 요구 사항
 
 - Python 3.10+
+- Node.js 18.18+ (웹 UI 사용 시)
 - CUDA 호환 GPU
 - FFmpeg
 
 ## 설치
 
+### 백엔드
+
 ```bash
+cd backend
+
 # 1. PyTorch 설치 (CUDA 12.x)
 pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
 
@@ -26,11 +42,47 @@ pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
 pip install -r requirements.txt
 ```
 
+게이트된 LLM 모델을 사용하는 경우 `backend/.env`에 HuggingFace 토큰을 설정합니다 (`.env.example` 참고).
+
+### 프론트엔드
+
+```bash
+cd frontend
+npm install
+```
+
 ## 사용법
+
+### 웹 UI
+
+터미널 두 개로 백엔드와 프론트엔드를 각각 실행합니다.
+
+```bash
+# 터미널 1 — 백엔드 API 서버
+cd backend
+uvicorn api.main:app --reload --port 8000
+
+# 터미널 2 — 프론트엔드 개발 서버
+cd frontend
+npm run dev
+```
+
+브라우저에서 `http://localhost:5173`에 접속합니다. (Vite 개발 서버가 `/api` 요청을 백엔드로 프록시합니다.)
+
+주요 기능:
+- 파일 업로드 및 옵션 선택 (언어 · 화자 분리 ON/OFF · LLM 요약 ON/OFF)
+- 실시간 진행 상황 표시
+- 화자별 색상 구분된 녹취록
+- 회의 요약 및 화자별 발언 시간 통계
+- TXT / DOCX / SRT / JSON 포맷으로 결과 다운로드
 
 ### CLI
 
+단발성 배치 처리에는 CLI를 사용합니다. `backend/` 디렉터리에서 실행합니다.
+
 ```bash
+cd backend
+
 # 기본 사용 (화자 분리 없이)
 python main.py -i meeting.mp3 --no-diarization
 
@@ -48,9 +100,6 @@ python main.py -i meeting.wav --no-summary
 
 # 화자 분리 + 요약 모두 생략 (녹취록만 생성)
 python main.py -i meeting.wav --no-diarization --no-summary
-
-# 커스텀 설정 파일 사용
-python main.py -i meeting.mp3 -c my_config.yaml
 ```
 
 #### CLI 옵션
@@ -66,26 +115,6 @@ python main.py -i meeting.mp3 -c my_config.yaml
 | `--no-summary`       |       | LLM 요약 생략                                 |
 | `--config`           | `-c`  | config.yaml 파일 경로                         |
 
-### 웹 UI
-
-```bash
-streamlit run app.py
-```
-
-| Transcript | Summary | Statistics |
-|:---:|:---:|:---:|
-| ![Transcript](docs/images/transcript.png) | ![Summary](docs/images/summary.png) | ![Statistics](docs/images/analytics.png) |
-
-주요 기능:
-- 드래그 앤 드롭 파일 업로드
-- 언어 선택
-- 화자 분리 ON/OFF 토글 (기본: OFF)
-- 실시간 진행 상황 표시
-- 화자별 색상 구분된 녹취록
-- 화자 이름 편집
-- 발언 시간 통계 차트
-- 다양한 포맷으로 결과 다운로드
-
 ## 지원 포맷
 
 **입력**: mp3, wav, flac, ogg, mp4, webm, m4a, avi
@@ -94,7 +123,7 @@ streamlit run app.py
 
 ## 설정
 
-`config/config.yaml` 파일을 수정하여 설정을 변경할 수 있습니다:
+`backend/config/config.yaml` 파일을 수정하여 동작을 변경할 수 있습니다:
 
 ```yaml
 # 음성 인식 설정
@@ -116,36 +145,59 @@ llm:
   model: "Qwen/Qwen2.5-3B-Instruct"
   temperature: 0.3
   max_context: 16384
+
+# UI 설정
+ui:
+  max_upload_size_mb: 500      # 최대 업로드 크기
 ```
+
+## API 엔드포인트
+
+| 메서드 | 경로 | 설명 |
+|--------|------|------|
+| `GET` | `/api/health` | 헬스 체크 |
+| `POST` | `/api/jobs` | 파일 업로드 + 작업 생성 |
+| `GET` | `/api/jobs` | 전체 작업 목록 |
+| `GET` | `/api/jobs/{id}` | 작업 상태/진행률 조회 |
+| `GET` | `/api/jobs/{id}/result` | 완료 작업의 녹취록/요약/통계 |
+| `GET` | `/api/jobs/{id}/download/{fmt}` | 결과 파일 다운로드 |
+| `DELETE` | `/api/jobs/{id}` | 작업 및 출력 파일 삭제 |
 
 ## 프로젝트 구조
 
 ```
 meeting-summarizer/
-├── main.py                # CLI 진입점
-├── app.py                 # Streamlit 웹 UI
-├── config/
-│   └── config.yaml        # 설정 파일
-├── src/
-│   ├── preprocessor.py    # 오디오 전처리 (FFmpeg)
-│   ├── transcriber.py     # 음성 인식 (faster-whisper)
-│   ├── diarizer.py        # 화자 분리 (SpeechBrain)
-│   ├── aligner.py         # 녹취록-화자 정렬
-│   ├── summarizer.py      # LLM 요약 (HuggingFace Transformers)
-│   ├── exporter.py        # 다중 포맷 내보내기
-│   └── utils.py           # 설정 로딩, 포맷팅 유틸리티
-├── prompts/
-│   ├── summarize_kr.txt   # 한국어 요약 프롬프트 템플릿
-│   └── summarize_en.txt   # 영어 요약 프롬프트 템플릿
-└── tests/
-    ├── conftest.py
-    ├── test_utils.py
-    ├── test_preprocessor.py
-    ├── test_transcriber.py
-    ├── test_diarizer.py
-    ├── test_aligner.py
-    ├── test_exporter.py
-    ├── test_summarizer.py
-    └── test_integration.py
+├── backend/
+│   ├── main.py             # CLI 진입점
+│   ├── app.py              # (레거시) Streamlit UI
+│   ├── config/
+│   │   └── config.yaml     # 설정 파일
+│   ├── api/                # FastAPI 웹 API
+│   │   ├── main.py         # API 라우트
+│   │   ├── jobs.py         # 작업 큐 + 워커
+│   │   └── pipeline.py     # 파이프라인 래퍼
+│   ├── src/                # ML 파이프라인
+│   │   ├── preprocessor.py # 오디오 전처리 (FFmpeg)
+│   │   ├── transcriber.py  # 음성 인식 (faster-whisper)
+│   │   ├── diarizer.py     # 화자 분리 (SpeechBrain)
+│   │   ├── aligner.py      # 녹취록-화자 정렬
+│   │   ├── summarizer.py   # LLM 요약 (HF Transformers)
+│   │   ├── exporter.py     # 다중 포맷 내보내기
+│   │   └── utils.py        # 설정 로딩, 포맷팅 유틸리티
+│   ├── prompts/            # 요약 프롬프트 템플릿 (ko / en)
+│   └── tests/              # pytest 테스트
+├── frontend/
+│   └── src/
+│       ├── App.tsx         # 상태 관리 + 작업 폴링
+│       ├── api.ts          # 백엔드 REST 클라이언트
+│       ├── types.ts        # 공유 타입
+│       └── components/     # UI 컴포넌트
+└── docs/                   # 아키텍처 / UML 문서
 ```
----
+
+## 테스트
+
+```bash
+cd backend
+pytest
+```

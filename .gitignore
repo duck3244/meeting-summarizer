@@ -150,18 +150,15 @@ cython_debug/
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
-temp/tmpq2_30fto_processed.wav
-temp/tmp8ftbhsrm_processed.wav
-temp/test_stereo_processed.wav
-temp/test_meeting_sample_processed.wav
-temp/test_audio_processed.wav
-output/test_meeting.txt
-output/test_meeting.srt
-output/test_meeting.json
-output/test_meeting.docx
-output/meeting_result.txt
-output/meeting_result.srt
-output/meeting_result.json
-output/meeting_result.docx
-=0.43.0
-temp/tmp6k55lz4h_processed.wav
+# Backend runtime artifacts
+backend/temp/
+backend/output/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
